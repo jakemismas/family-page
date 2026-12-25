@@ -1,0 +1,17 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><title>Private page</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#f6f2ea;color:#23201b;font:20px/1.5 Georgia,serif}form{width:min(88vw,380px)}h1{font-size:30px;font-weight:normal;margin:0 0 20px}input,button{box-sizing:border-box;width:100%;font:inherit;padding:14px;border:1px solid #6b6253;border-radius:4px;background:#fff;color:inherit}button{margin-top:14px;background:#23201b;color:#f6f2ea}p{min-height:30px}</style></head>
+<body><form id="f"><h1>Private page</h1><input type="text" name="username" value="family" autocomplete="username" hidden><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" autofocus><button>Open</button><p id="m" role="status"></p></form>
+<script>
+if('serviceWorker' in navigator)(async()=>{const w=navigator.serviceWorker;await w.register('sw.js');if(!w.controller)await new Promise(r=>w.addEventListener('controllerchange',r,{once:true}));for(const u of ['./','d/page.bin','d/map.bin'])await fetch(u)})().catch(()=>{});
+const S=Uint8Array.from(atob("sFfWpKmVdSPppkT6AHxziA=="),c=>c.charCodeAt(0)),m=document.getElementById('m');
+const get=async n=>{const r=await fetch('d/'+n);if(!r.ok)throw new Error('missing');return new Uint8Array(await r.arrayBuffer())};
+document.getElementById('f').addEventListener('submit',async e=>{e.preventDefault();m.textContent='Opening...';let key,html,map;
+try{const b=await crypto.subtle.importKey('raw',new TextEncoder().encode(document.getElementById('p').value.toLowerCase().replace(/[^a-z0-9]/g,'')),'PBKDF2',false,['deriveKey']);
+key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:S,iterations:600000,hash:'SHA-256'},b,{name:'AES-GCM',length:256},false,['decrypt']);}catch(x){m.textContent='This browser cannot open the page.';return}
+const open=async n=>{const d=await get(n);return crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(0,12)},key,d.slice(12))};
+let page;try{page=await get('page.bin')}catch(x){m.textContent='No connection. Try again.';return}
+try{html=new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:page.slice(0,12)},key,page.slice(12)));}catch(x){m.textContent='That password did not work.';return}
+try{map=JSON.parse(new TextDecoder().decode(await open('map.bin')))}catch(x){m.textContent='No connection. Try again.';return}
+const seen={};window.ROOTS_ASSET=p=>seen[p]||(seen[p]=(async()=>{const a=map[p];if(!a)throw new Error('unknown '+p);return URL.createObjectURL(new Blob([await open(a[0])],{type:a[1]}))})().catch(x=>{delete seen[p];throw x}));
+document.open();document.write(html);document.close();});
+</script></body></html>
